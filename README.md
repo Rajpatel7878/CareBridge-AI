@@ -118,6 +118,24 @@ carebridge-ai/
    npm run build
    ```
 
+### Authentication Setup (Phase 5)
+
+CareBridge AI now includes secure authentication. To use:
+
+1. **Database migration**: Run Alembic to create auth tables.
+   ```bash
+   cd backend
+   .venv\Scripts\alembic upgrade head
+   ```
+
+2. **Environment**: Copy `.env.example` to `.env` and configure:
+   - `DATABASE_URL` (default: SQLite; use PostgreSQL in production)
+   - `COOKIE_SECURE` (false for local HTTP, true for HTTPS)
+   - `ENVIRONMENT` (development/testing/production)
+   - `SESSION_IDLE_TIMEOUT_MINUTES`, `SESSION_ABSOLUTE_TIMEOUT_HOURS`
+
+3. **Admin bootstrap** (optional): Set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` in `.env` to create initial admin on first startup (not yet implemented; admin accounts must be created via DB or future admin endpoint).
+
 ### Backend
 
 1. Create and activate Python virtual environment:
@@ -208,3 +226,26 @@ carebridge-ai/
 - `docs/REQUIREMENTS_TRACEABILITY_MATRIX.md` — Requirements traceability matrix
 - `docs/REQUIREMENTS_RISK_REGISTER.md` — Requirements risk register
 - `docs/PHASE_2_COMPLETION_REPORT.md` — Phase 2 work summary and validation results
+- `docs/PHASE_3_INITIAL_REVIEW.md` — Phase 3 review of foundation and requirements
+- `docs/TECHNOLOGY_STACK_DECISIONS.md` — Technology stack decisions
+- `docs/SYSTEM_ARCHITECTURE.md` — System architecture
+- `docs/FRONTEND_ARCHITECTURE.md` — Frontend architecture
+- `docs/BACKEND_ARCHITECTURE.md` — Backend architecture
+- `docs/DATABASE_ARCHITECTURE.md` — Database architecture
+- `docs/DATABASE_ER_DIAGRAM.md` — Database ER diagram
+- `docs/API_ARCHITECTURE.md` — API architecture
+- `docs/AUTHENTICATION_AND_SECURITY_ARCHITECTURE.md` — Authentication and security architecture
+- `docs/DOCUMENT_STORAGE_AND_OCR_ARCHITECTURE.md` — Document storage and OCR architecture
+- `docs/AI_INTEGRATION_ARCHITECTURE.md` — AI integration architecture
+- `docs/PRIVACY_AND_SECURITY_ARCHITECTURE.md` — Privacy and security architecture
+- `docs/DEPLOYMENT_ARCHITECTURE.md` — Deployment architecture
+- `docs/ENVIRONMENT_CONFIGURATION.md` — Environment configuration
+- `docs/CAREBRIDGE_TECHNICAL_BLUEPRINT.md` — Master technical blueprint
+- `docs/ARCHITECTURE_VALIDATION_REPORT.md` — Architecture validation report
+- `docs/PHASE_3_COMPLETION_REPORT.md` — Phase 3 work summary and validation results
+- `docs/PHASE_4_INITIAL_REVIEW.md` — Phase 4 review of foundation and requirements
+- `docs/DESIGN_SYSTEM.md` — Design system and visual identity
+- `docs/LOCALIZATION_IMPLEMENTATION.md` — Localization implementation
+- `docs/MOCK_DATA_AND_DEMO_MODE.md` — Mock data and demo mode
+- `docs/FRONTEND_API_INTEGRATION.md` — Frontend API integration
+- `docs/PHASE_4_COMPLETION_REPORT.md` — Phase 4 work summary and validation results

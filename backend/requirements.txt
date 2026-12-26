@@ -5,3 +5,7 @@ pytest
 python-dotenv
 ruff
 httpx
+sqlalchemy
+alembic
+argon2-cffi
+email-validator

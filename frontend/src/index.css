@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './styles/design-tokens.css';
 
 :root {
   color-scheme: light;
@@ -6,13 +7,21 @@
 
 body {
   margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+html[lang='hi'] body {
+  font-family: var(--cb-font-hindi);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
