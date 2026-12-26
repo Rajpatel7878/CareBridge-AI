@@ -189,7 +189,22 @@ carebridge-ai/
 ## Documentation
 
 - `docs/INITIAL_PROJECT_AUDIT.md` — Environment audit and decisions
-- `docs/INITIAL_ARCHITECTURE.md` — Architecture overview, component responsibilities, communication flow
-- `docs/DEVELOPMENT_SETUP.md` — Local development instructions for Windows (this file)
-- `docs/SECURITY_BASELINE.md` — Secret handling, environment configuration, Git exclusion rules
+- `docs/INITIAL_ARCHITECTURE.md` — Architecture overview and component responsibilities
+- `docs/DEVELOPMENT_SETUP.md` — Local development instructions for Windows
+- `docs/SECURITY_BASELINE.md` — Secret handling and security baseline
 - `docs/PHASE_1_COMPLETION_REPORT.md` — Phase 1 work summary and verification results
+- `docs/PHASE_2_INITIAL_REVIEW.md` — Phase 2 review of the Phase 1 foundation
+- `docs/PRODUCT_REQUIREMENTS.md` — Product objectives and scope
+- `docs/USER_ROLES_AND_PERMISSIONS.md` — User roles and permission matrix
+- `docs/USER_JOURNEYS.md` — Detailed user journeys and exceptional scenarios
+- `docs/HEALTHCARE_WORKFLOWS.md` — End-to-end healthcare workflows
+- `docs/AI_AND_MEDICAL_DOCUMENT_REQUIREMENTS.md` — Document processing, AI behavior, and consent
+- `docs/OPERATIONAL_PRIORITY_REQUIREMENTS.md` — Explainable operational prioritization
+- `docs/NOTIFICATION_AND_AUDIT_REQUIREMENTS.md` — Notification and audit requirements
+- `docs/POPULATION_HEALTH_REQUIREMENTS.md` — Population health analytics requirements
+- `docs/NON_FUNCTIONAL_REQUIREMENTS.md` — Non-functional requirements
+- `docs/PROTOTYPE_VS_PRODUCTION.md` — Prototype and production scope boundaries
+- `docs/ACCEPTANCE_CRITERIA.md` — Testable acceptance criteria
+- `docs/REQUIREMENTS_TRACEABILITY_MATRIX.md` — Requirements traceability matrix
+- `docs/REQUIREMENTS_RISK_REGISTER.md` — Requirements risk register
+- `docs/PHASE_2_COMPLETION_REPORT.md` — Phase 2 work summary and validation results
