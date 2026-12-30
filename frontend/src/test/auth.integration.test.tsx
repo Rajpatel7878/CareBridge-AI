@@ -315,4 +315,21 @@ describe('Frontend Authentication Integration', () => {
     renderApp(['/does-not-exist'])
     expect(await screen.findByText(/page not found/i)).toBeInTheDocument()
   })
+
+  // 17. Session restoration accepts the real /auth/me direct user shape
+  it('restores session when /auth/me returns the user object directly', async () => {
+    mockGet.mockResolvedValueOnce({
+      id: 'u1',
+      email: 'p@test.com',
+      role: 'patient',
+      status: 'active',
+      email_verified: false,
+      doctor_verification_status: null,
+    })
+    renderApp(['/patient'])
+    await waitFor(() => {
+      expect(screen.queryByText(/loading/i)).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole('heading', { name: /patient overview/i })).toBeInTheDocument()
+  })
 })

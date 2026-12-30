@@ -141,6 +141,10 @@ def create_referral(
         metadata={"patient_id": patient_id},
     )
 
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(db, patient_id, "referral_created", actor=user)
+
     return {
         "id": referral.id,
         "patient_id": referral.patient_id,
@@ -234,6 +238,15 @@ def update_referral(
             referral.cancellation_reason = payload["cancellation_reason"]
     db.commit()
     db.refresh(referral)
+
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    trigger = (
+        "referral_completed"
+        if payload and payload.get("status") == "completed"
+        else "referral_updated"
+    )
+    safe_reassess_patient(db, referral.patient_id, trigger, actor=user)
     return {
         "id": referral.id,
         "patient_id": referral.patient_id,

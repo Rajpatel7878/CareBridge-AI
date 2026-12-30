@@ -9,3 +9,10 @@ sqlalchemy
 alembic
 argon2-cffi
 email-validator
+pypdf
+pypdfium2
+google-genai
+pillow
+pytesseract
+psycopg[binary]
+redis

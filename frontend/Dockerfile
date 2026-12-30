@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
@@ -15,5 +15,5 @@ RUN npm run build
 # Expose port
 EXPOSE 5173
 
-# Run dev server
-CMD ["npm", "run", "dev"]
+# Serve the production build
+CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "5173"]

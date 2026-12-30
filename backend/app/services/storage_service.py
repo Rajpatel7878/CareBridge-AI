@@ -19,9 +19,20 @@ def generate_storage_key() -> str:
 
 
 def get_file_path(storage_key: str) -> Path:
-    """Get the filesystem path for a storage key."""
+    """Get the filesystem path for a storage key.
+
+    Defends against path traversal: the storage key must be a plain file name
+    (no separators or parent references). Any other value is rejected.
+    """
+    if not storage_key or storage_key != Path(storage_key).name:
+        raise ValueError("Invalid storage key")
+    if ".." in storage_key or "/" in storage_key or "\\" in storage_key:
+        raise ValueError("Invalid storage key")
     storage_dir = _ensure_storage_dir()
-    return storage_dir / storage_key
+    resolved = (storage_dir / storage_key).resolve()
+    if storage_dir.resolve() not in resolved.parents and resolved != storage_dir.resolve():
+        raise ValueError("Invalid storage key")
+    return resolved
 
 
 def save_uploaded_file(

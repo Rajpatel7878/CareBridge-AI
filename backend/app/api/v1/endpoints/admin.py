@@ -383,6 +383,9 @@ def admin_create_assignment(
         target_id=assignment.id,
         metadata={"patient_id": patient_id, "doctor_id": doctor_id},
     )
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(db, patient_id, "assignment_changed", actor=user)
     return {
         "id": assignment.id,
         "patient_id": assignment.patient_id,
@@ -421,6 +424,9 @@ def admin_deactivate_assignment(
         target_id=a.id,
         metadata={"reason": (payload or {}).get("reason")},
     )
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(db, a.patient_id, "assignment_changed", actor=user)
     return {"id": a.id, "status": a.status}
 
 

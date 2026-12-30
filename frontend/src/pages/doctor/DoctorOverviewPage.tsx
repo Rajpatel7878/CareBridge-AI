@@ -5,6 +5,7 @@ import { PageContainer } from '../../components/layout/PageContainer'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { StatCard } from '../../components/data-display/StatCard'
 import { ActivityList } from '../../components/data-display/ActivityList'
+import { Link } from 'react-router-dom'
 
 interface AssignedPatient {
   id: string
@@ -96,6 +97,14 @@ export function DoctorOverviewPage() {
         />
         <StatCard title={t('doctor.upcomingAppointments')} value={String(upcomingAppointments)} />
         <StatCard title={t('doctor.pendingFollowUps')} value={String(pendingFollowUps)} />
+      </div>
+      <div className="mt-6">
+        <Link
+          to="/doctor/priorities"
+          className="inline-flex items-center rounded-[var(--cb-radius-md)] border border-[var(--cb-border)] bg-[var(--cb-surface)] px-4 py-2 text-sm font-medium text-[var(--cb-primary)] hover:bg-[var(--cb-surface-muted)]"
+        >
+          {t('priority.openQueue')}
+        </Link>
       </div>
       <div className="mt-6">
         <h3 className="text-base font-semibold text-[var(--cb-text)]">

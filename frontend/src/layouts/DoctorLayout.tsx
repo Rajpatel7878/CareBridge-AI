@@ -14,6 +14,7 @@ export function DoctorLayout() {
     { label: t('appointments'), path: '/doctor/appointments' },
     { label: t('referrals'), path: '/doctor/referrals' },
     { label: t('followUps'), path: '/doctor/follow-ups' },
+    { label: t('operationalPriorities'), path: '/doctor/priorities' },
     { label: t('notifications'), path: '/doctor/notifications' },
     { label: t('profile'), path: '/doctor/profile' },
     { label: t('settings'), path: '/doctor/settings' },
@@ -21,7 +22,7 @@ export function DoctorLayout() {
   return (
     <div className="flex min-h-screen bg-[var(--cb-bg)]">
       <Sidebar items={navItems} title={t('appName')} open={open} onClose={() => setOpen(false)} />
-      <div className="flex flex-1 flex-col md:ml-0">
+      <div className="flex min-w-0 flex-1 flex-col md:ml-0">
         <TopNav title={t('doctor.overviewTitle')} onMenuClick={() => setOpen(true)} />
         <main className="flex-1">
           <div className="mx-auto w-full max-w-[var(--cb-container-xl)] px-4 py-6 sm:px-6">

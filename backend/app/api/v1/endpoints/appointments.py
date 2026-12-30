@@ -162,6 +162,9 @@ def create_appointment(
             "doctor_id": str(doctor_id) if doctor_id else None,
         },
     )
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(db, patient_id, "appointment_created", actor=user)
 
     return {
         "id": appointment.id,
@@ -264,6 +267,14 @@ def update_appointment(
             appointment.location = payload["location"]
     db.commit()
     db.refresh(appointment)
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    trigger = (
+        "appointment_completed"
+        if payload and payload.get("appointment_status") == "completed"
+        else "appointment_updated"
+    )
+    safe_reassess_patient(db, appointment.patient_id, trigger, actor=user)
     return {
         "id": appointment.id,
         "title": appointment.title,
@@ -315,6 +326,11 @@ def cancel_appointment(
             "patient_id": appointment.patient_id,
             "doctor_id": str(appointment.doctor_id) if appointment.doctor_id else None,
         },
+    )
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(
+        db, appointment.patient_id, "appointment_cancelled", actor=user
     )
     return {
         "id": appointment.id,

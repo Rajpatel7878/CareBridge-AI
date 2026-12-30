@@ -46,7 +46,11 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     let message = response.statusText
     try {
       const body = await response.json()
-      message = body?.message ?? message
+      const detail = body?.detail
+      message =
+        body?.message ??
+        (typeof detail === 'string' ? detail : detail?.message) ??
+        response.statusText
     } catch {
       // ignore
     }

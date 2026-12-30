@@ -79,11 +79,11 @@ class MedicalReport(Base):
         uselist=False,
         cascade="all, delete-orphan",
     )
-    ai_analysis: Mapped[AIAnalysisRecord | None] = relationship(
+    ai_analyses: Mapped[list[AIAnalysisRecord]] = relationship(
         "AIAnalysisRecord",
         back_populates="report",
-        uselist=False,
         cascade="all, delete-orphan",
+        order_by="AIAnalysisRecord.created_at.desc()",
     )
     consents: Mapped[list[ConsentRecord]] = relationship(
         "ConsentRecord", back_populates="report"

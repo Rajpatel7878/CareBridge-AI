@@ -91,8 +91,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const r = await api.get<UserResponse>('/api/v1/auth/me')
-      setUser(r.user)
+      const r = await api.get<UserResponse | User>('/api/v1/auth/me')
+      setUser('user' in r ? r.user : r)
     } catch {
       setUser(null)
     } finally {

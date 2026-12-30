@@ -115,6 +115,8 @@ def create_review(
         reviewed_at=datetime.now(UTC),
     )
     db.add(review)
+    if review_status == "reviewed":
+        report.review_status = "reviewed"
     db.commit()
     db.refresh(review)
 
@@ -128,6 +130,10 @@ def create_review(
         target_id=review.id,
         metadata={"report_id": report_id},
     )
+
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(db, report.patient_id, "report_reviewed", actor=user)
 
     return {
         "id": review.id,

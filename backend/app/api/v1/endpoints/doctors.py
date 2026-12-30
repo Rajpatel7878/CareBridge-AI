@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, verify_csrf
 from app.core.database import get_db
 from app.models.appointment import Appointment
 from app.models.doctor_patient_assignment import DoctorPatientAssignment
@@ -69,6 +69,7 @@ def doctor_update_me(
     payload: dict,
     user: User = Depends(get_current_user),  # noqa: B008
     db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
 ):
     """PATCH /api/v1/doctors/me - Update current doctor profile."""
     if user.role != "doctor":
@@ -78,7 +79,12 @@ def doctor_update_me(
         raise HTTPException(status_code=404, detail="Doctor profile not found")
     for field in ("full_name", "specialization", "license_number"):
         if field in payload:
-            setattr(profile, field, payload[field])
+            value = payload[field]
+            if value is not None and not isinstance(value, str):
+                raise HTTPException(status_code=400, detail=f"{field} must be a string")
+            if isinstance(value, str):
+                value = value[:200]
+            setattr(profile, field, value)
     db.commit()
     db.refresh(profile)
     return {

@@ -3,16 +3,30 @@ node_modules/
 /frontend/node_modules
 /backend/.venv
 
-# Environment variables
-/.env
-/.env.local
-/.env.production
+# Environment variables (never commit real .env files)
+.env
+**/.env
+.env.local
+.env.production
+frontend/.env
+frontend/.env.local
+backend/.env
 
 # Build outputs
 /frontend/dist
 /frontend/.vite
 /backend/htmlcov
 /backend/.coverage
+
+# Local runtime state and test artifacts (never commit local databases or uploads)
+/backend/carebridge.db
+/backend/carebridge.db-*
+/backend/storage/
+/backend/.runtime/
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/e2e/artifacts/
+*.log
 
 # IDE
 .vscode/

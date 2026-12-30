@@ -9,6 +9,7 @@ import { DataTable } from '../../components/data-display/DataTable'
 import { StatusBadge } from '../../components/data-display/StatusBadge'
 import { Badge } from '../../components/common/Badge'
 import { FileUpload } from '../../components/forms/FileUpload'
+import { ReportAIPanel } from '../../components/ai/ReportAIPanel'
 
 interface Report {
   id: string
@@ -22,6 +23,12 @@ interface Report {
   uploaded_at: string
 }
 
+function getCsrfToken(): string | null {
+  if (typeof document === 'undefined') return null
+  const match = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
 export function PatientReportsPage() {
   const { t } = useTranslation()
   const [reports, setReports] = useState<Report[]>([])
@@ -30,6 +37,7 @@ export function PatientReportsPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [selectedReport, setSelectedReport] = useState<Report | null>(null)
 
   useEffect(() => {
     loadReports()
@@ -55,10 +63,12 @@ export function PatientReportsPage() {
       setUploadError(null)
       const formData = new FormData()
       formData.append('file', selectedFile)
+      const csrf = getCsrfToken()
       const response = await fetch('/api/v1/reports/upload', {
         method: 'POST',
         body: formData,
         credentials: 'include',
+        headers: csrf ? { 'X-CSRF-Token': csrf } : undefined,
       })
       if (!response.ok) {
         const body = await response.json().catch(() => ({}))
@@ -147,13 +157,25 @@ export function PatientReportsPage() {
             key: 'actions',
             header: 'Actions',
             render: (r) => (
-              <Button size="sm" variant="secondary" onClick={() => handleDownload(r.id)}>
-                Download
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={() => handleDownload(r.id)}>
+                  {t('ai.download')}
+                </Button>
+                <Button size="sm" variant="primary" onClick={() => setSelectedReport(r)}>
+                  {t('ai.openUnderstanding')}
+                </Button>
+              </div>
             ),
           },
         ]}
       />
+      {selectedReport ? (
+        <ReportAIPanel
+          reportId={selectedReport.id}
+          role="patient"
+          reportName={selectedReport.original_filename}
+        />
+      ) : null}
     </PageContainer>
   )
 }

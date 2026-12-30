@@ -132,6 +132,23 @@ def upload_report(
     db.commit()
     db.refresh(report)
 
+    # Phase 11 prerequisite: run text extraction safely. Failure is recorded
+    # in the processing record and never turns into a fake success.
+    try:
+        from app.services.document_processing import process_report_extraction
+
+        process_report_extraction(db, report, actor=user)
+        db.refresh(report)
+    except Exception:  # noqa: BLE001 - upload must still succeed
+        import logging
+
+        logging.getLogger(__name__).warning("Report extraction failed during upload")
+
+    # Phase 13: targeted operational priority reassessment (failure-safe).
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(db, profile.id, "report_uploaded", actor=user)
+
     return {
         "id": report.id,
         "patient_id": report.patient_id,

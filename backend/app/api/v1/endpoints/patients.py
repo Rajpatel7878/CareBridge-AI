@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, verify_csrf
 from app.core.database import get_db
 from app.models.appointment import Appointment
 from app.models.consent_record import ConsentRecord
@@ -93,6 +93,7 @@ def patient_update_me(
     payload: dict,
     user: User = Depends(get_current_user),  # noqa: B008
     db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
 ):
     """PATCH /api/v1/patients/me - Update current patient profile."""
     if user.role != "patient":
@@ -101,11 +102,20 @@ def patient_update_me(
     if profile is None:
         raise HTTPException(status_code=404, detail="Patient profile not found")
     if "full_name" in payload:
-        profile.full_name = payload["full_name"]
+        value = payload["full_name"]
+        if value is not None and not isinstance(value, str):
+            raise HTTPException(status_code=400, detail="full_name must be a string")
+        profile.full_name = value[:200] if isinstance(value, str) else value
     if "contact_phone" in payload:
-        profile.contact_phone = payload["contact_phone"]
+        value = payload["contact_phone"]
+        if value is not None and not isinstance(value, str):
+            raise HTTPException(status_code=400, detail="contact_phone must be a string")
+        profile.contact_phone = value[:50] if isinstance(value, str) else value
     if "address" in payload:
-        profile.address = payload["address"]
+        value = payload["address"]
+        if value is not None and not isinstance(value, str):
+            raise HTTPException(status_code=400, detail="address must be a string")
+        profile.address = value[:500] if isinstance(value, str) else value
     db.commit()
     db.refresh(profile)
     return {

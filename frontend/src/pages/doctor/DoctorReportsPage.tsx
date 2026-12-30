@@ -9,6 +9,7 @@ import { Textarea } from '../../components/forms/Textarea'
 import { Button } from '../../components/common/Button'
 import { DataTable } from '../../components/data-display/DataTable'
 import { StatusBadge } from '../../components/data-display/StatusBadge'
+import { ReportAIPanel } from '../../components/ai/ReportAIPanel'
 
 interface Report {
   id: string
@@ -25,6 +26,7 @@ export function DoctorReportsPage() {
   const { t } = useTranslation()
   const [reports, setReports] = useState<Report[]>([])
   const [selectedReport, setSelectedReport] = useState<Report | null>(null)
+  const [selectedAIReport, setSelectedAIReport] = useState<Report | null>(null)
   const [reviewNotes, setReviewNotes] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -90,7 +92,11 @@ export function DoctorReportsPage() {
   return (
     <PageContainer>
       <PageHeader title={t('doctor.reportReviewTitle')} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div
+        className={
+          selectedReport ? 'grid grid-cols-1 gap-6 xl:grid-cols-2' : 'grid grid-cols-1 gap-6'
+        }
+      >
         <Card title={t('doctor.originalReport')}>
           <DataTable
             rows={reports}
@@ -121,12 +127,15 @@ export function DoctorReportsPage() {
                 key: 'actions',
                 header: 'Actions',
                 render: (r) => (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="secondary" onClick={() => handleDownload(r.id)}>
-                      View
+                      {t('ai.viewOriginal')}
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => setSelectedAIReport(r)}>
+                      {t('ai.openUnderstanding')}
                     </Button>
                     <Button size="sm" variant="primary" onClick={() => setSelectedReport(r)}>
-                      Review
+                      {t('ai.review')}
                     </Button>
                   </div>
                 ),
@@ -156,6 +165,13 @@ export function DoctorReportsPage() {
           </Card>
         )}
       </div>
+      {selectedAIReport ? (
+        <ReportAIPanel
+          reportId={selectedAIReport.id}
+          role="doctor"
+          reportName={selectedAIReport.original_filename}
+        />
+      ) : null}
     </PageContainer>
   )
 }

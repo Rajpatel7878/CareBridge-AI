@@ -149,6 +149,10 @@ def create_follow_up(
         metadata={"patient_id": patient_id},
     )
 
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    safe_reassess_patient(db, patient_id, "follow_up_created", actor=user)
+
     return {
         "id": follow_up.id,
         "patient_id": follow_up.patient_id,
@@ -247,6 +251,15 @@ def update_follow_up(
             follow_up.completed_at = datetime.now(UTC)
     db.commit()
     db.refresh(follow_up)
+
+    from app.services.operational_priority_service import safe_reassess_patient
+
+    trigger = "follow_up_updated"
+    if payload and payload.get("status") == "completed":
+        trigger = "follow_up_completed"
+    elif payload and payload.get("status") == "cancelled":
+        trigger = "follow_up_cancelled"
+    safe_reassess_patient(db, follow_up.patient_id, trigger, actor=user)
     return {
         "id": follow_up.id,
         "title": follow_up.title,

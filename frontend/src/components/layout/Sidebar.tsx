@@ -30,7 +30,7 @@ export function Sidebar({ items, title, open, onClose }: SidebarProps) {
         <nav className="space-y-1 p-3">
           {items.map((item) => (
             <NavLink
-              key={item.path}
+              key={`${item.path}-${item.label}`}
               to={item.path}
               onClick={onClose}
               className={({ isActive }) =>

@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
@@ -51,8 +51,36 @@ class OperationalPriorityAssessment(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now
     )
+    # Phase 13: append-only assessment history metadata.
+    previous_priority_level: Mapped[str | None] = mapped_column(
+        String(20), nullable=True
+    )
+    previous_assessment_id: Mapped[str | None] = mapped_column(
+        String(36), nullable=True
+    )
+    rule_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    rule_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    triggering_event: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    assessment_status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="active",
+        server_default="active",
+        index=True,
+    )
+    is_override: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    overridden_by: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     patient: Mapped[PatientProfile] = relationship(
         "PatientProfile", back_populates="priority_assessments"
     )
     assessor: Mapped[User | None] = relationship("User", foreign_keys=[assessed_by])
+    overrider: Mapped[User | None] = relationship("User", foreign_keys=[overridden_by])

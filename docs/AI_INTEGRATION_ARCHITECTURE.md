@@ -1,136 +1,84 @@
-# AI Integration Architecture - CareBridge AI
+# AI Integration Architecture - CareBridge AI (Phase 12)
 
 ## 1. Purpose
 
-This document defines the safe, backend-only AI integration architecture for CareBridge AI.
+This document describes the implemented, backend-only AI report-understanding
+architecture. It replaces the earlier design-only version.
 
-## 2. Workflow
+## 2. Components
 
-```
-Consent Verification
-  |
-  v
-Backend AI Service
-  |
-  v
-Gemini API
-  |
-  v
-Structured Response Validation
-  |
-  v
-Clearly Labelled AI Explanation
-  |
-  v
-Doctor Review
-```
+| Component | File | Responsibility |
+| --- | --- | --- |
+| Document processing | `backend/app/services/document_processing.py` | PDF text extraction, optional OCR, visible failure states, persistence |
+| Provider interface | `backend/app/services/ai/provider.py` | `AIProvider` abstraction |
+| Gemini provider | `backend/app/services/ai/provider.py` | Official `google-genai` SDK, configurable model/timeout/retries |
+| Simulated provider | `backend/app/services/ai/provider.py` | Explicit synthetic development provider |
+| Consent service | `backend/app/services/ai/consent_service.py` | AI-specific consent grant/withdraw/check |
+| Schema validator | `backend/app/services/ai/schemas.py` | Strict Pydantic validation, safety and evidence checks |
+| Prompt module | `backend/app/services/ai/prompts.py` | Versioned system/user prompts and labels |
+| Analysis service | `backend/app/services/ai/service.py` | Orchestration, status transitions, audit, history |
+| Repository | `backend/app/services/ai/repository.py` | Latest/history reads and response serialization |
+| Errors | `backend/app/services/ai/exceptions.py` | Safe typed error categories and HTTP mapping |
+| API endpoints | `backend/app/api/v1/endpoints/ai.py` | REST endpoints with auth, CSRF, rate limiting |
 
-## 3. AI Service Boundaries
+## 3. Workflow
 
-- AI runs only in the backend; no frontend calls to Gemini.
-- AI receives only consented, minimized extracted text.
-- AI output is stored as an explanation record, never as a diagnosis.
-- Doctor review is required before any clinical use.
+1. Patient uploads a report. Backend stores the file and runs text extraction safely.
+2. Patient opens the report in the UI and reads the AI-consent explanation.
+3. Patient explicitly posts `{"agree": true}` to grant AI consent for that report.
+4. Patient requests AI explanation: `POST /api/v1/reports/{id}/ai/analyze`.
+5. Backend checks: patient role + ownership, CSRF, rate limit, extraction success,
+   active AI consent (not withdrawn), provider configuration.
+6. Backend hashes the minimized extracted text and creates a `QUEUED` record.
+7. Record transitions `QUEUED -> PROCESSING`. Backend calls the provider.
+8. Backend validates output: JSON parsing, strict schema, safety rules, source
+   references, value/reference-range evidence.
+9. On success: `PROCESSING -> COMPLETED`, validated structured result stored, audit event.
+10. On provider/validation failure: `PROCESSING -> FAILED`, safe `error_category`
+    stored, no fabricated content, audit event.
+11. Patient owner and assigned verified doctor can view latest result and history.
+12. Admin has no AI content access (least privilege).
 
-## 4. Gemini API Communication
+## 4. Status transitions
 
-- Use the official Python SDK or HTTPS.
-- API key from environment variable `GEMINI_API_KEY`.
-- Configure model name via `GEMINI_MODEL`.
-- Set request timeout (e.g., 30 seconds).
-- Use structured output / JSON mode where supported.
+Allowed transitions are enforced in `ai/service.py`:
 
-## 5. Backend Secret Management
+- `PENDING_CONSENT -> QUEUED | CANCELLED`
+- `QUEUED -> PROCESSING | FAILED | CANCELLED`
+- `PROCESSING -> COMPLETED | FAILED | CANCELLED`
+- `COMPLETED`, `FAILED`, `CANCELLED` are terminal.
 
-- API key only in environment variables; never in code or frontend.
-- Validated at startup in production; missing key disables AI gracefully.
-- Secrets masked in logs.
+## 5. Provider isolation
 
-## 6. Consent Verification
+The application depends only on the `AIProvider` interface (`analyze` returns raw
+JSON text). `GeminiProvider` and `SimulatedProvider` implement it. A future provider
+can be added without changing consent, schema, storage or endpoint logic.
 
-- AI processing requires explicit consent with scope including external AI.
-- Check consent record before every AI call.
-- If consent withdrawn, block new processing.
-- Record consent timestamp in processing record.
+## 6. Backend-only credentials
 
-## 7. Data Minimization
+- `GEMINI_API_KEY` is read by `backend/app/core/config.py` only.
+- No frontend code, response, log or error message contains the key.
+- Gemini calls happen only from the backend through the official SDK.
 
-- Send only extracted text, not full file or patient identifiers where possible.
-- Strip patient name, contact, and other PII before sending where feasible.
-- Hash input for audit trail; store input hash.
+## 7. Endpoints
 
-## 8. Prompt Design Responsibilities
+- `POST /api/v1/reports/{report_id}/processing/extract` (patient owner, CSRF)
+- `GET /api/v1/reports/{report_id}/processing` (patient owner / assigned verified doctor)
+- `GET /api/v1/reports/{report_id}/ai/consent`
+- `POST /api/v1/reports/{report_id}/ai/consent` (patient owner, CSRF, explicit agree)
+- `POST /api/v1/reports/{report_id}/ai/consent/withdraw` (patient owner, CSRF)
+- `POST /api/v1/reports/{report_id}/ai/analyze` (patient owner, CSRF, rate limited)
+- `GET /api/v1/reports/{report_id}/ai/analysis` (latest)
+- `GET /api/v1/reports/{report_id}/ai/analysis/history` (paginated history)
 
-- Prompts are versioned and stored in backend code/config.
-- Prompt instructs the model to explain, not diagnose.
-- Prompt requires uncertainty statements.
-- Prompt forbids inventing values or reference ranges.
-- Prompt forbids treatment recommendations.
+## 8. Data minimization
 
-## 9. Structured Response Schema
+Only extracted text is sent to the provider, truncated to `AI_MAX_INPUT_CHARS`.
+The original file, patient identifiers and contact data are not sent. A SHA-256
+`input_hash` of the sent text is stored for audit. Full prompts and raw documents are
+not logged.
 
-AI output must conform to a Pydantic schema, e.g.:
+## 9. Same-origin architecture
 
-- summary (string)
-- key_findings (list of {label, value, note})
-- uncertainty (string)
-- limitations (list of string)
-- disclaimer (string)
-
-Reject responses that do not match.
-
-## 10. Response Validation
-
-- Parse JSON; validate with Pydantic.
-- On validation failure, mark status `ai_unavailable` or `failed`.
-- Never store unvalidated output as a result.
-- Log validation failures without raw patient data.
-
-## 11. Timeout Behavior
-
-- Request timeout enforced (e.g., 30s).
-- On timeout, mark AI unavailable; do not retry indefinitely.
-
-## 12. Retry Policy
-
-- Retry transient network errors up to 2 times with backoff.
-- Do not retry on validation failures or 4xx errors.
-- Total attempts capped.
-
-## 13. API Unavailable Behavior
-
-- Return a clear "AI analysis unavailable" status.
-- Do not fabricate patient-specific findings.
-- Simulated mode (dev only) must be visibly labelled as simulated.
-
-## 14. Invalid Response Behavior
-
-- Mark processing as failed.
-- Preserve extracted facts separately.
-- Allow manual review.
-
-## 15. Logging Restrictions
-
-- Do not log patient text or AI output content.
-- Log status, latency, model, prompt version, and correlation ID.
-
-## 16. Simulated Mode
-
-- Development may use simulated AI with synthetic demo data.
-- Simulated responses must be clearly labelled as simulated.
-- Simulated mode must never be used for real patient data.
-- Production must disable simulated mode.
-
-## 17. Separation of Concepts
-
-Three distinct concepts must never be mixed or displayed as equivalent:
-
-1. Information extracted from the medical report (extracted facts).
-2. AI-generated explanations (labelled, with uncertainty).
-3. Doctor-authored clinical decisions (professional judgment).
-
-UI and data model keep these separate. AI output is never presented as a diagnosis or as equivalent to a doctor's decision.
-
-## 18. Implementation Boundary
-
-Phase 3 designs only. AI integration occurs in Phase 9. No Gemini service is claimed as operational.
+No Nginx or FastAPI routing architecture was changed. All AI calls go through
+`/api/v1/...` on the backend.

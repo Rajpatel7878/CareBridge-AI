@@ -34,6 +34,7 @@ const DoctorFollowUpsPage = lazy(() => import('./pages/doctor/DoctorFollowUpsPag
 const DoctorNotificationsPage = lazy(() => import('./pages/doctor/DoctorNotificationsPage'))
 const DoctorProfilePage = lazy(() => import('./pages/doctor/DoctorProfilePage'))
 const DoctorSettingsPage = lazy(() => import('./pages/doctor/DoctorSettingsPage'))
+const DoctorPrioritiesPage = lazy(() => import('./pages/doctor/DoctorPrioritiesPage'))
 
 const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage'))
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'))
@@ -43,6 +44,10 @@ const AdminAssignmentsPage = lazy(() => import('./pages/admin/AdminAssignmentsPa
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'))
 const AdminAuditPage = lazy(() => import('./pages/admin/AdminAuditPage'))
 const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'))
+const AdminOperationalPrioritiesPage = lazy(
+  () => import('./pages/admin/AdminOperationalPrioritiesPage'),
+)
+const AdminPopulationHealthPage = lazy(() => import('./pages/admin/AdminPopulationHealthPage'))
 
 function App() {
   return (
@@ -83,6 +88,7 @@ function App() {
             <Route path="/doctor/appointments" element={<DoctorAppointmentsPage />} />
             <Route path="/doctor/referrals" element={<DoctorReferralsPage />} />
             <Route path="/doctor/follow-ups" element={<DoctorFollowUpsPage />} />
+            <Route path="/doctor/priorities" element={<DoctorPrioritiesPage />} />
             <Route path="/doctor/notifications" element={<DoctorNotificationsPage />} />
             <Route path="/doctor/profile" element={<DoctorProfilePage />} />
             <Route path="/doctor/settings" element={<DoctorSettingsPage />} />
@@ -97,6 +103,11 @@ function App() {
             <Route path="/admin/verifications" element={<AdminVerificationsPage />} />
             <Route path="/admin/assignments" element={<AdminAssignmentsPage />} />
             <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+            <Route
+              path="/admin/operational-priorities"
+              element={<AdminOperationalPrioritiesPage />}
+            />
+            <Route path="/admin/population-health" element={<AdminPopulationHealthPage />} />
             <Route path="/admin/audit" element={<AdminAuditPage />} />
             <Route path="/admin/settings" element={<AdminSettingsPage />} />
           </Route>
