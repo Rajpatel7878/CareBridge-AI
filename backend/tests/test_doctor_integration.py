@@ -1,9 +1,9 @@
 import os
-import pytest
-from fastapi.testclient import TestClient
 
-from app.core import rate_limiter as rl
+import pytest
+
 import app.core.config as cfg_mod
+from app.core import rate_limiter as rl
 
 
 @pytest.fixture(autouse=True)
@@ -17,8 +17,8 @@ def _reset_state():
     rl.reset_rate_limiter()
 
 
-from app.models.doctor_profile import DoctorProfile
 from app.models.doctor_patient_assignment import DoctorPatientAssignment
+from app.models.doctor_profile import DoctorProfile
 from app.models.patient_profile import PatientProfile
 from app.models.user import User
 
@@ -47,8 +47,7 @@ def _verify_doctor(db_session, email):
 
 
 def _create_patient(db_session, email="patient@test.com", name="Patient"):
-    r = _register  # placeholder
-    return None
+    pass  # placeholder
 
 
 # ---------- Doctor profile ----------
@@ -144,8 +143,9 @@ def _setup_doctor_patient(client, db_session, doc_email, pat_email):
         .first()
     )
     # create assignment
+    from datetime import UTC, datetime
+
     from app.models.doctor_patient_assignment import DoctorPatientAssignment
-    from datetime import datetime, UTC
 
     a = DoctorPatientAssignment(
         patient_id=pat_profile.id,
@@ -572,7 +572,7 @@ def test_clinical_note_patient_visibility(client, db_session):
         .filter(PatientProfile.user_id == pat_user.id)
         .first()
     )
-    doc_user = db_session.query(User).filter(User.email == "dcn3@test.com").first()
+    db_session.query(User).filter(User.email == "dcn3@test.com").first()
     # create note as doctor via direct DB? Use API
     _login(client, "dcn3@test.com")
     csrf = client.cookies.get("csrf_token")
@@ -1188,7 +1188,7 @@ def test_notifications_mark_read_persistence(client, db_session):
     assert r.status_code == 200
     # refresh
     r2 = client.get("/api/v1/notifications")
-    read_item = [x for x in r2.json()["items"] if x["id"] == nid][0]
+    read_item = next(x for x in r2.json()["items"] if x["id"] == nid)
     assert read_item["read_at"] is not None
 
 

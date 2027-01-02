@@ -1,7 +1,9 @@
 fastapi
 uvicorn[standard]
+python-multipart==0.0.37
 pydantic
 pytest
+pytest-cov
 python-dotenv
 ruff
 httpx
@@ -16,3 +18,4 @@ pillow
 pytesseract
 psycopg[binary]
 redis
+cryptography

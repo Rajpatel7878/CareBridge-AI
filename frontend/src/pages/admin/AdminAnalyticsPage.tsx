@@ -34,7 +34,7 @@ export function AdminAnalyticsPage() {
         setLoading(false)
       }
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     load()
   }, [t])
 
@@ -59,9 +59,15 @@ export function AdminAnalyticsPage() {
     <PageContainer>
       <PageHeader title={t('admin.operationalAnalytics')} />
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard title={t('admin.pendingReportReviews')} value={String(data?.pending_report_reviews ?? 0)} />
+        <StatCard
+          title={t('admin.pendingReportReviews')}
+          value={String(data?.pending_report_reviews ?? 0)}
+        />
         <StatCard title={t('reports')} value={String(data?.report_count ?? 0)} />
-        <StatCard title={t('admin.activeAssignments')} value={String(data?.assignment_counts?.active ?? 0)} />
+        <StatCard
+          title={t('admin.activeAssignments')}
+          value={String(data?.assignment_counts?.active ?? 0)}
+        />
       </div>
     </PageContainer>
   )

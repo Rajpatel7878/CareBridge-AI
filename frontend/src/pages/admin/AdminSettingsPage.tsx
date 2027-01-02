@@ -35,7 +35,7 @@ export function AdminSettingsPage() {
         setLoading(false)
       }
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     load()
   }, [t])
 
@@ -60,7 +60,9 @@ export function AdminSettingsPage() {
     <PageContainer>
       <PageHeader title={t('settings')} />
       <Card>
-        <p className="text-sm text-[var(--cb-text)]">{data?.app_name} v{data?.app_version}</p>
+        <p className="text-sm text-[var(--cb-text)]">
+          {data?.app_name} v{data?.app_version}
+        </p>
         <p className="text-sm text-[var(--cb-text-muted)]">{data?.environment}</p>
         <p className="text-sm text-[var(--cb-text-muted)]">{data?.note}</p>
       </Card>

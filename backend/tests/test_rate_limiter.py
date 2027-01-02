@@ -1,8 +1,7 @@
 """Tests for the rate-limiting abstraction (in-memory and Redis-backed)."""
 
-import os
-import time
 import threading
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -10,13 +9,12 @@ import pytest
 from app.core import rate_limiter as rl
 from app.core.rate_limiter import (
     InMemoryRateLimiter,
-    RedisRateLimiter,
     RateLimitUnavailableError,
+    RedisRateLimiter,
     build_rate_limiter,
-    set_rate_limiter,
     reset_rate_limiter,
+    set_rate_limiter,
 )
-
 
 # ---------- In-memory backend ----------
 
@@ -196,8 +194,8 @@ def test_redis_reset_unavailable_raises():
 def test_build_rate_limiter_no_redis_dev(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "development")
     # reload settings
-    from app.core.config import load_settings
     import app.core.config as cfg
+    from app.core.config import load_settings
 
     cfg.settings = load_settings()
     monkeypatch.delenv("REDIS_URL", raising=False)
@@ -210,8 +208,8 @@ def test_build_rate_limiter_no_redis_dev(monkeypatch):
 def test_build_rate_limiter_production_requires_redis(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.delenv("REDIS_URL", raising=False)
-    from app.core.config import load_settings
     import app.core.config as cfg
+    from app.core.config import load_settings
 
     cfg.settings = load_settings()
     rl.reset_rate_limiter()
@@ -222,8 +220,8 @@ def test_build_rate_limiter_production_requires_redis(monkeypatch):
 def test_build_rate_limiter_production_redis_unavailable(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
-    from app.core.config import load_settings
     import app.core.config as cfg
+    from app.core.config import load_settings
 
     cfg.settings = load_settings()
     with patch("redis.from_url") as from_url:
@@ -239,8 +237,8 @@ def test_production_fail_safe_no_silent_fallback(monkeypatch):
     # In production, an unavailable Redis must NOT silently yield an in-memory limiter.
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
-    from app.core.config import load_settings
     import app.core.config as cfg
+    from app.core.config import load_settings
 
     cfg.settings = load_settings()
     with patch("redis.from_url") as from_url:

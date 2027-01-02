@@ -1,9 +1,9 @@
 """Admin API endpoints for CareBridge AI API v1."""
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_roles, verify_csrf
+from app.api.deps import get_current_user, require_roles, verify_csrf
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.appointment import Appointment
@@ -15,7 +15,11 @@ from app.models.follow_up import FollowUp
 from app.models.medical_report import MedicalReport
 from app.models.patient_profile import PatientProfile
 from app.models.referral import Referral
+from app.models.grievance_ticket import GrievanceTicket
+from app.models.security_incident import SecurityIncident
 from app.models.user import User
+
+from app.services.grievance_service import ticket_to_dict
 
 router = APIRouter(tags=["admin"])
 
@@ -515,6 +519,10 @@ def admin_operations(
             .filter(ConsentRecord.status == "withdrawn")
             .count(),
         },
+        "grievance_counts": {
+            "open": db.query(GrievanceTicket).filter(GrievanceTicket.status == "open").count(),
+            "resolved": db.query(GrievanceTicket).filter(GrievanceTicket.status == "resolved").count(),
+        },
     }
 
 
@@ -536,3 +544,326 @@ def admin_settings(
         "allowed_mime_types": settings.allowed_mime_types,
         "note": "Read-only configuration overview. Secrets are environment-managed.",
     }
+
+
+# ---------- Grievance tickets ----------
+
+
+@router.get("/grievance-tickets")
+def admin_grievance_tickets(
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    status: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    query = db.query(GrievanceTicket)
+    if status:
+        query = query.filter(GrievanceTicket.status == status)
+    total = query.count()
+    items = (
+        query.order_by(GrievanceTicket.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return {
+        "items": [ticket_to_dict(r) for r in items],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.post("/grievance-tickets", status_code=201)
+def admin_submit_grievance(
+    payload: dict,
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
+):
+    """Allow admin to create a grievance on behalf of a patient."""
+    patient_id = payload.get("patient_id")
+    subject = payload.get("subject")
+    description = payload.get("description")
+    priority = payload.get("priority", "normal")
+    if not patient_id or not subject or not description:
+        raise HTTPException(status_code=400, detail="patient_id, subject and description required")
+    patient = db.query(PatientProfile).filter(PatientProfile.id == patient_id).first()
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+    from app.services.grievance_service import submit_grievance
+    from app.services.auth_service import record_audit
+
+    patient_user = patient.user
+    if patient_user is None:
+        raise HTTPException(status_code=404, detail="Patient user not found")
+    try:
+        ticket = submit_grievance(
+            db,
+            patient_user,
+            subject=subject,
+            description=description,
+            priority=priority,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ticket_to_dict(ticket)
+
+
+# ---------- Grievance ticket admin management ----------
+
+
+@router.get("/grievance-tickets/{ticket_id}")
+def admin_grievance_ticket_detail(
+    ticket_id: str = Path(max_length=36),
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+):
+    ticket = db.query(GrievanceTicket).filter(GrievanceTicket.id == ticket_id).first()
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Grievance not found")
+    return ticket_to_dict(ticket)
+
+
+@router.patch("/grievance-tickets/{ticket_id}/status")
+def admin_grievance_ticket_status(
+    ticket_id: str = Path(max_length=36),
+    payload: dict | None = None,
+    request: Request = None,
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
+):
+    from app.services.grievance_service import update_ticket_status
+
+    ticket = db.query(GrievanceTicket).filter(GrievanceTicket.id == ticket_id).first()
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="Grievance not found")
+    status_value = (payload or {}).get("status")
+    if status_value is None:
+        raise HTTPException(status_code=400, detail="status required")
+    ip = request.client.host if request and request.client else None
+    ua = request.headers.get("user-agent") if request else None
+    try:
+        ticket = update_ticket_status(
+            db,
+            ticket,
+            user,
+            status=status_value,
+            assigned_to=(payload or {}).get("assigned_to"),
+            resolution=(payload or {}).get("resolution"),
+            ip_address=ip,
+            user_agent=ua,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ticket_to_dict(ticket)
+
+
+
+# ---------- Security incidents (admin only) ----------
+
+
+@router.get("/security-incidents")
+def admin_list_incidents(
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    status: str | None = None,
+    severity: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    from app.services.incident_service import incident_to_dict, list_incidents
+
+    items, total = list_incidents(db, status=status, severity=severity, limit=limit, offset=offset)
+    return {
+        "items": [incident_to_dict(i) for i in items],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.post("/security-incidents", status_code=201)
+def admin_create_incident(
+    payload: dict,
+    request: Request,
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
+):
+    from app.services.incident_service import create_incident, incident_to_dict
+
+    incident_type = payload.get("incident_type")
+    if not incident_type:
+        raise HTTPException(status_code=400, detail="incident_type required")
+    severity = payload.get("severity", "medium")
+    ip = request.client.host if request.client else None
+    ua = request.headers.get("user-agent")
+    try:
+        incident = create_incident(
+            db,
+            incident_type=incident_type,
+            severity=severity,
+            description=payload.get("description"),
+            reported_by=user,
+            ip_address=ip,
+            user_agent=ua,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return incident_to_dict(incident)
+
+
+@router.get("/security-incidents/{incident_id}")
+def admin_get_incident(
+    incident_id: str = Path(max_length=36),
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+):
+    from app.services.incident_service import get_incident, incident_to_dict
+
+    incident = get_incident(db, incident_id)
+    if incident is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    return incident_to_dict(incident)
+
+
+@router.patch("/security-incidents/{incident_id}/status")
+def admin_update_incident_status(
+    incident_id: str = Path(max_length=36),
+    payload: dict | None = None,
+    request: Request = None,
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
+):
+    from app.services.incident_service import (
+        get_incident,
+        incident_to_dict,
+        update_incident_status,
+    )
+
+    incident = get_incident(db, incident_id)
+    if incident is None:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    status_value = (payload or {}).get("status")
+    if status_value is None:
+        raise HTTPException(status_code=400, detail="status required")
+    ip = request.client.host if request and request.client else None
+    ua = request.headers.get("user-agent") if request else None
+    try:
+        incident = update_incident_status(
+            db,
+            incident,
+            user,
+            status=status_value,
+            resolution_note=(payload or {}).get("resolution_note"),
+            ip_address=ip,
+            user_agent=ua,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return incident_to_dict(incident)
+
+
+# ---------- Patient deletion requests ----------
+
+
+def _deletion_error(exc) -> HTTPException:
+    from app.services.privacy_service import (
+        DeletionRequestConflict,
+        PatientHasRetentionHold,
+        StorageDeletionError,
+    )
+
+    if isinstance(exc, DeletionRequestConflict):
+        return HTTPException(status_code=409, detail=str(exc))
+    if isinstance(exc, PatientHasRetentionHold):
+        return HTTPException(status_code=409, detail=str(exc))
+    if isinstance(exc, StorageDeletionError):
+        return HTTPException(status_code=500, detail=str(exc))
+    return HTTPException(status_code=500, detail="Deletion failed")
+
+
+@router.get("/deletion-requests")
+def admin_deletion_requests(
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    status: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    from app.services.privacy_service import (
+        deletion_request_to_dict,
+        list_deletion_requests,
+    )
+
+    items, total = list_deletion_requests(db, status=status, limit=limit, offset=offset)
+    return {
+        "items": [deletion_request_to_dict(r) for r in items],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }
+
+
+@router.post("/deletion-requests/{request_id}/approve")
+def admin_approve_deletion_request(
+    request_id: str = Path(max_length=36),
+    payload: dict | None = None,
+    request: Request = None,
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
+):
+    from app.models.deletion_request import DeletionRequest
+    from app.services.privacy_service import (
+        PrivacyWorkflowError,
+        approve_deletion_request,
+        deletion_request_to_dict,
+    )
+
+    req = db.query(DeletionRequest).filter(DeletionRequest.id == request_id).first()
+    if req is None:
+        raise HTTPException(status_code=404, detail="Deletion request not found")
+    ip = request.client.host if request and request.client else None
+    ua = request.headers.get("user-agent") if request else None
+    try:
+        req = approve_deletion_request(
+            db,
+            req,
+            user,
+            note=(payload or {}).get("note"),
+            ip_address=ip,
+            user_agent=ua,
+        )
+    except PrivacyWorkflowError as exc:
+        raise _deletion_error(exc) from exc
+    return deletion_request_to_dict(req)
+
+
+@router.post("/deletion-requests/{request_id}/reject")
+def admin_reject_deletion_request(
+    request_id: str = Path(max_length=36),
+    payload: dict | None = None,
+    user: User = Depends(require_roles("admin")),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+    _csrf=Depends(verify_csrf),  # noqa: B008
+):
+    from app.models.deletion_request import DeletionRequest
+    from app.services.privacy_service import (
+        DeletionRequestConflict,
+        deletion_request_to_dict,
+        reject_deletion_request,
+    )
+
+    req = db.query(DeletionRequest).filter(DeletionRequest.id == request_id).first()
+    if req is None:
+        raise HTTPException(status_code=404, detail="Deletion request not found")
+    try:
+        req = reject_deletion_request(db, req, user, note=(payload or {}).get("note"))
+    except DeletionRequestConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return deletion_request_to_dict(req)

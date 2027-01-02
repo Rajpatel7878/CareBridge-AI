@@ -1,25 +1,25 @@
 """Real Redis integration tests - requires running Redis server on localhost:6379."""
 
 import os
-import time
 import threading
-from concurrent.futures import ThreadPoolExecutor
+import time
 
 import pytest
 
 os.environ.setdefault("ENVIRONMENT", "testing")
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("COOKIE_SECURE", "false")
-os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
+REDIS_TEST_URL = os.getenv("REDIS_TEST_URL", "redis://localhost:6379/0")
+os.environ.setdefault("REDIS_URL", REDIS_TEST_URL)
 
-from app.core.config import load_settings
 import app.core.config as cfg
+from app.core.config import load_settings
 
 cfg.settings = load_settings()
 
 from app.core.rate_limiter import (
-    RedisRateLimiter,
     RateLimitUnavailableError,
+    RedisRateLimiter,
     build_rate_limiter,
 )
 
@@ -28,7 +28,7 @@ from app.core.rate_limiter import (
 def flush_redis():
     import redis as redis_lib
 
-    r = redis_lib.from_url("redis://localhost:6379/0")
+    r = redis_lib.from_url(REDIS_TEST_URL)
     r.flushall()
     yield
     r.flushall()
@@ -37,24 +37,24 @@ def flush_redis():
 def test_redis_connection():
     import redis as redis_lib
 
-    r = redis_lib.from_url("redis://localhost:6379/0")
+    r = redis_lib.from_url(REDIS_TEST_URL)
     assert r.ping() is True
 
 
 def test_redis_lua_script_allowed():
-    limiter = RedisRateLimiter("redis://localhost:6379/0")
+    limiter = RedisRateLimiter(REDIS_TEST_URL)
     assert limiter.check("test:key1", 5, 300) is True
 
 
 def test_redis_429_after_limit():
-    limiter = RedisRateLimiter("redis://localhost:6379/0")
+    limiter = RedisRateLimiter(REDIS_TEST_URL)
     for _ in range(5):
         assert limiter.check("test:key2", 5, 300) is True
     assert limiter.check("test:key2", 5, 300) is False
 
 
 def test_redis_window_expiry():
-    limiter = RedisRateLimiter("redis://localhost:6379/0")
+    limiter = RedisRateLimiter(REDIS_TEST_URL)
     for _ in range(5):
         limiter.check("test:key3", 5, 2)
     assert limiter.check("test:key3", 5, 2) is False
@@ -63,7 +63,7 @@ def test_redis_window_expiry():
 
 
 def test_redis_reset_after_expiry():
-    limiter = RedisRateLimiter("redis://localhost:6379/0")
+    limiter = RedisRateLimiter(REDIS_TEST_URL)
     for _ in range(5):
         limiter.check("test:key4", 5, 2)
     assert limiter.check("test:key4", 5, 2) is False
@@ -72,7 +72,7 @@ def test_redis_reset_after_expiry():
 
 
 def test_redis_concurrent_requests():
-    limiter = RedisRateLimiter("redis://localhost:6379/0")
+    limiter = RedisRateLimiter(REDIS_TEST_URL)
     results = []
 
     def worker():
@@ -88,8 +88,8 @@ def test_redis_concurrent_requests():
 
 
 def test_redis_shared_state_across_instances():
-    a = RedisRateLimiter("redis://localhost:6379/0")
-    b = RedisRateLimiter("redis://localhost:6379/0")
+    a = RedisRateLimiter(REDIS_TEST_URL)
+    b = RedisRateLimiter(REDIS_TEST_URL)
     for _ in range(5):
         a.check("test:key6", 5, 300)
     assert b.check("test:key6", 5, 300) is False
@@ -111,12 +111,12 @@ def test_redis_production_fail_safe():
         build_rate_limiter()
     # Restore
     os.environ["ENVIRONMENT"] = "testing"
-    os.environ["REDIS_URL"] = "redis://localhost:6379/0"
+    os.environ["REDIS_URL"] = REDIS_TEST_URL
     cfg.settings = load_settings()
 
 
 def test_redis_reset_behavior():
-    limiter = RedisRateLimiter("redis://localhost:6379/0")
+    limiter = RedisRateLimiter(REDIS_TEST_URL)
     for _ in range(5):
         limiter.check("test:key8", 5, 300)
     assert limiter.check("test:key8", 5, 300) is False
@@ -128,11 +128,11 @@ def test_redis_two_processes_share_state():
     """Simulate two independent backend processes by creating two separate limiter instances."""
     import redis as redis_lib
 
-    r = redis_lib.from_url("redis://localhost:6379/0")
+    r = redis_lib.from_url(REDIS_TEST_URL)
     r.flushall()
 
-    a = RedisRateLimiter("redis://localhost:6379/0")
-    b = RedisRateLimiter("redis://localhost:6379/0")
+    a = RedisRateLimiter(REDIS_TEST_URL)
+    b = RedisRateLimiter(REDIS_TEST_URL)
 
     # Process A makes 3 attempts
     for _ in range(3):

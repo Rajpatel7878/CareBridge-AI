@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../services/apiClient'
 import { PageContainer } from '../../components/layout/PageContainer'
@@ -20,12 +20,12 @@ export function AdminAssignmentsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
       const r = await api.get<{ items: AssignmentRow[]; total: number }>(
-        '/api/v1/admin/assignments'
+        '/api/v1/admin/assignments',
       )
       setItems(r.items)
     } catch {
@@ -33,13 +33,12 @@ export function AdminAssignmentsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
-  }, [t])
+  }, [load])
 
   const deactivate = async (id: string) => {
     try {
@@ -93,10 +92,7 @@ export function AdminAssignmentsPage() {
             header: t('actions'),
             render: (r) =>
               r.status === 'active' ? (
-                <button
-                  className="text-sm text-[var(--cb-error)]"
-                  onClick={() => deactivate(r.id)}
-                >
+                <button className="text-sm text-[var(--cb-error)]" onClick={() => deactivate(r.id)}>
                   {t('cancel')}
                 </button>
               ) : null,

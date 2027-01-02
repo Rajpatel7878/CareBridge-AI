@@ -428,8 +428,10 @@ def demographic_geographic_breakdowns(
         ),
         "known_limitations": [
             "No structured age, sex, gender, race, ethnicity, or diagnosis fields exist.",
-            "Patient address is optional free text and is not reliable or approved "
-            "for geographic grouping.",
+            (
+                "Patient address is optional free text and is not reliable or approved "
+                "for geographic grouping."
+            ),
             "Small groups are never reported below the minimum group size.",
         ],
         "not_clinical": True,
@@ -459,7 +461,7 @@ def _parse_iso_datetime(value: str, *, end_of_day: bool, field_name: str) -> dat
             if end_of_day:
                 return datetime.combine(parsed_date, time.max, tzinfo=UTC)
             return datetime.combine(parsed_date, time.min, tzinfo=UTC)
-        parsed = datetime.fromisoformat(clean.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(clean)
     except ValueError as exc:
         raise PopulationHealthValidationError(f"Invalid {field_name}") from exc
     return _aware(parsed)

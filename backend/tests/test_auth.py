@@ -1,4 +1,3 @@
-import pytest
 from fastapi.testclient import TestClient
 
 
@@ -186,7 +185,7 @@ def test_protected_patient_resource_own(client: TestClient):
 
 def test_protected_patient_resource_other_forbidden(client: TestClient):
     _register(client, email="a@test.com")
-    me_a = client.get("/api/v1/auth/me").json()
+    client.get("/api/v1/auth/me").json()
     # register second user in same client? Need separate. Use second registration then switch? Simpler: just request another id.
     other_id = "00000000-0000-0000-0000-000000000000"
     r = client.get(f"/api/v1/protected/patient/{other_id}")

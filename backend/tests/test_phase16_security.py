@@ -19,7 +19,12 @@ def test_storage_valid_key_resolves():
 def test_patient_profile_patch_requires_csrf(client):
     client.post(
         "/api/v1/auth/register",
-        json={"email": "p@test.com", "password": "password123", "role": "patient", "full_name": "Pat"},
+        json={
+            "email": "p@test.com",
+            "password": "password123",
+            "role": "patient",
+            "full_name": "Pat",
+        },
     )
     r = client.patch("/api/v1/patients/me", json={"full_name": "Changed"})
     assert r.status_code == 403
@@ -28,7 +33,12 @@ def test_patient_profile_patch_requires_csrf(client):
 def test_doctor_profile_patch_requires_csrf(client):
     client.post(
         "/api/v1/auth/register",
-        json={"email": "d@test.com", "password": "password123", "role": "doctor", "full_name": "Doc"},
+        json={
+            "email": "d@test.com",
+            "password": "password123",
+            "role": "doctor",
+            "full_name": "Doc",
+        },
     )
     r = client.patch("/api/v1/doctors/me", json={"full_name": "Changed"})
     assert r.status_code == 403
@@ -37,7 +47,12 @@ def test_doctor_profile_patch_requires_csrf(client):
 def test_patient_profile_patch_with_csrf_succeeds(client):
     client.post(
         "/api/v1/auth/register",
-        json={"email": "p2@test.com", "password": "password123", "role": "patient", "full_name": "Pat"},
+        json={
+            "email": "p2@test.com",
+            "password": "password123",
+            "role": "patient",
+            "full_name": "Pat",
+        },
     )
     csrf = client.cookies.get("csrf_token")
     r = client.patch(
@@ -52,7 +67,12 @@ def test_patient_profile_patch_with_csrf_succeeds(client):
 def test_profile_patch_rejects_non_string(client):
     client.post(
         "/api/v1/auth/register",
-        json={"email": "p3@test.com", "password": "password123", "role": "patient", "full_name": "Pat"},
+        json={
+            "email": "p3@test.com",
+            "password": "password123",
+            "role": "patient",
+            "full_name": "Pat",
+        },
     )
     csrf = client.cookies.get("csrf_token")
     r = client.patch(

@@ -421,7 +421,7 @@ def test_override_only_current_assessment(db_session):
         MedicalReport.patient_id == profile.id
     ).update({"review_status": "reviewed"})
     db_session.commit()
-    second, _ = svc.assess_patient_priority(db_session, profile.id)
+    _second, _ = svc.assess_patient_priority(db_session, profile.id)
     with pytest.raises(svc.OverrideError) as exc:
         svc.override_priority(db_session, first.id, "low", "Stale override", admin)
     assert exc.value.status_code == 409

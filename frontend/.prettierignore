@@ -1,2 +1,10 @@
 dist
 node_modules
+coverage
+coverage
+coverage
+dist
+test-results
+playwright-report
+
+e2e/artifacts

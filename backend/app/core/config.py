@@ -76,6 +76,21 @@ class Settings:
     priority_referral_pending_sla_hours: int
     priority_appointment_coordination_window_hours: int
 
+    # Data retention (destructive actions stay disabled until approved)
+    retention_dry_run: bool
+    retention_deletion_approved: bool
+    retention_clinical_days: int
+    retention_ai_analysis_days: int
+
+    # Production domain and TLS (EXT-11)
+    app_domain: str | None
+    acme_email: str | None
+    tls_mode: str
+    tls_cert_path: str
+    tls_key_path: str
+    http_to_https_redirect: bool
+    public_base_url: str | None
+
 
 def _bool(value: str, default: bool = False) -> bool:
     return value.strip().lower() in {"true", "1", "yes", "on"}
@@ -178,6 +193,23 @@ def load_settings() -> Settings:
             1,
             720,
         ),
+        retention_dry_run=_bool(os.getenv("RETENTION_DRY_RUN", "true"), True),
+        retention_deletion_approved=_bool(
+            os.getenv("RETENTION_DELETION_APPROVED", "false"), False
+        ),
+        retention_clinical_days=_clamp_int(
+            os.getenv("RETENTION_CLINICAL_DAYS", "30"), 30, 1, 3650
+        ),
+        retention_ai_analysis_days=_clamp_int(
+            os.getenv("RETENTION_AI_ANALYSIS_DAYS", "0"), 0, 0, 3650
+        ),
+        app_domain=os.getenv("APP_DOMAIN") or None,
+        acme_email=os.getenv("ACME_EMAIL") or None,
+        tls_mode=os.getenv("TLS_MODE", "development"),
+        tls_cert_path=os.getenv("TLS_CERT_PATH") or None,
+        tls_key_path=os.getenv("TLS_KEY_PATH") or None,
+        http_to_https_redirect=_bool(os.getenv("HTTP_TO_HTTPS_REDIRECT", "true")),
+        public_base_url=os.getenv("PUBLIC_BASE_URL") or None,
     )
 
 

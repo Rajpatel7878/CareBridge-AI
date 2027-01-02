@@ -36,7 +36,7 @@ export function AdminUsersPage() {
         if (roleFilter !== 'all') params.set('role', roleFilter)
         if (statusFilter !== 'all') params.set('status', statusFilter)
         const r = await api.get<{ items: UserRow[]; total: number }>(
-          `/api/v1/admin/users?${params.toString()}`
+          `/api/v1/admin/users?${params.toString()}`,
         )
         setUsers(r.items)
       } catch {
@@ -45,12 +45,14 @@ export function AdminUsersPage() {
         setLoading(false)
       }
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     load()
   }, [query, roleFilter, statusFilter, t])
 
-  const handleRoleChange = (e: React.ChangeEvent<HTMLSelectElement>) => setRoleFilter(e.target.value)
-  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => setStatusFilter(e.target.value)
+  const handleRoleChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
+    setRoleFilter(e.target.value)
+  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
+    setStatusFilter(e.target.value)
 
   if (loading) {
     return (
@@ -100,7 +102,11 @@ export function AdminUsersPage() {
         getRowKey={(r) => r.id}
         columns={[
           { key: 'email', header: t('auth.email') },
-          { key: 'role', header: t('admin.role'), render: (r) => <Badge tone="info">{r.role}</Badge> },
+          {
+            key: 'role',
+            header: t('admin.role'),
+            render: (r) => <Badge tone="info">{r.role}</Badge>,
+          },
           {
             key: 'status',
             header: t('admin.accountStatus'),

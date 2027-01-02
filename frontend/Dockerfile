@@ -2,12 +2,14 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-# Install dependencies
-COPY package*.json ./
+# Install dependencies and build as the non-root node user.
+COPY --chown=node:node package*.json ./
+RUN chown -R node:node /app
+USER node
 RUN npm ci
 
 # Copy application code
-COPY . .
+COPY --chown=node:node . .
 
 # Build frontend
 RUN npm run build

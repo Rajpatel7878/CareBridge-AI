@@ -30,7 +30,10 @@ def get_file_path(storage_key: str) -> Path:
         raise ValueError("Invalid storage key")
     storage_dir = _ensure_storage_dir()
     resolved = (storage_dir / storage_key).resolve()
-    if storage_dir.resolve() not in resolved.parents and resolved != storage_dir.resolve():
+    if (
+        storage_dir.resolve() not in resolved.parents
+        and resolved != storage_dir.resolve()
+    ):
         raise ValueError("Invalid storage key")
     return resolved
 

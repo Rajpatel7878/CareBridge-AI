@@ -22,7 +22,12 @@ from app.services.session_cleanup import cleanup_expired_sessions
 
 def main():
     parser = argparse.ArgumentParser(description="Purge expired/revoked sessions")
-    parser.add_argument("--retention-days", type=int, default=7, help="Retention days for revoked sessions")
+    parser.add_argument(
+        "--retention-days",
+        type=int,
+        default=7,
+        help="Retention days for revoked sessions",
+    )
     args = parser.parse_args()
 
     db = SessionLocal()

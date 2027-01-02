@@ -28,9 +28,7 @@ export function AdminAuditPage() {
       try {
         setLoading(true)
         setError(null)
-        const r = await api.get<{ items: AuditRow[]; total: number }>(
-          '/api/v1/admin/audit-events'
-        )
+        const r = await api.get<{ items: AuditRow[]; total: number }>('/api/v1/admin/audit-events')
         setItems(r.items)
       } catch {
         setError(t('error'))
@@ -38,7 +36,7 @@ export function AdminAuditPage() {
         setLoading(false)
       }
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     load()
   }, [t])
 
@@ -73,7 +71,11 @@ export function AdminAuditPage() {
             render: (r) => <Badge tone="info">{r.actor_role ?? ''}</Badge>,
           },
           { key: 'target_type', header: t('admin.targetCategory') },
-          { key: 'created_at', header: t('admin.timestamp'), render: (r) => r.created_at.substring(0, 19) },
+          {
+            key: 'created_at',
+            header: t('admin.timestamp'),
+            render: (r) => r.created_at.substring(0, 19),
+          },
           { key: 'outcome', header: t('admin.actionSummary') },
         ]}
       />

@@ -32,7 +32,7 @@ export function AdminDoctorsPage() {
         setLoading(false)
       }
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     load()
   }, [t])
 
@@ -61,7 +61,11 @@ export function AdminDoctorsPage() {
         getRowKey={(r) => r.id}
         columns={[
           { key: 'full_name', header: t('auth.fullName'), render: (r) => r.full_name || t('na') },
-          { key: 'specialization', header: 'Specialization', render: (r) => r.specialization || t('na') },
+          {
+            key: 'specialization',
+            header: 'Specialization',
+            render: (r) => r.specialization || t('na'),
+          },
           {
             key: 'verification_status',
             header: t('verificationStatus.verified'),

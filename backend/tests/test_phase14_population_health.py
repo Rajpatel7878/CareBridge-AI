@@ -249,7 +249,7 @@ def test_summary_empty_database_returns_zeros_and_null_rates(db_session):
 def test_summary_counts_each_metric_correctly(db_session):
     _, p1 = _patient(db_session, "summary-p1@test.com")
     p2_user, p2 = _patient(db_session, "summary-p2@test.com")
-    p3_user, p3 = _patient(db_session, "summary-p3@test.com")
+    p3_user, _p3 = _patient(db_session, "summary-p3@test.com")
     p2_user.status = "inactive"
     p3_user.status = "suspended"
     _, verified_doc = _doctor(db_session, "summary-d1@test.com", verified=True)

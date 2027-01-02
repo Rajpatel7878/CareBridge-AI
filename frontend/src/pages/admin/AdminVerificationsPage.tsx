@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../services/apiClient'
 import { PageContainer } from '../../components/layout/PageContainer'
@@ -20,12 +20,12 @@ export function AdminVerificationsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
       const r = await api.get<{ items: DoctorRow[]; total: number }>(
-        '/api/v1/admin/doctors?verification_status=pending'
+        '/api/v1/admin/doctors?verification_status=pending',
       )
       setDoctors(r.items)
     } catch {
@@ -33,12 +33,12 @@ export function AdminVerificationsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load()
-  }, [])
+  }, [load])
 
   const verify = async (id: string) => {
     try {

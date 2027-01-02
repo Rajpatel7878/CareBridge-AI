@@ -82,3 +82,26 @@ Before production use, legal/compliance must approve:
 - external AI provider data-processing terms and regional requirements.
 
 No automatic deletion of audit history was added.
+
+---
+
+## 7. Implementation Update (2027-01-02)
+
+The following technical changes were implemented after this policy was drafted. Legal approval is still required and
+destructive retention stays disabled by default.
+
+- **Patient deletion endpoint:** `POST/GET /api/v1/patients/me/deletion-requests` (patient-only, CSRF-protected,
+  duplicate-open-request safe). Admin review: `GET /api/v1/admin/deletion-requests`,
+  `POST .../approve`, `POST .../reject`.
+- **Deletion execution:** transactional removal of patient clinical records and stored files; audit events
+  preserved; consent history preserved (detached and marked withdrawn); sessions removed; account anonymised;
+  storage failure rolls back DB, marks request `failed`, audits failure, and allows a new request. Active
+  `RetentionHold` blocks deletion.
+- **Retention metadata/model:** `RetentionHold` (active patient/report holds with reason, creator, release time).
+- **Automated retention workflow:** `backend/app/services/retention_service.py` and `scripts/run_retention.py`.
+  Dry-run is the default (`RETENTION_DRY_RUN=true`). Destructive apply requires both `RETENTION_DRY_RUN=false` and
+  `RETENTION_DELETION_APPROVED=true`; without approval the run returns `blocked_unapproved` and deletes nothing.
+  Active holds protect records. AI analysis deletion is opt-in via `RETENTION_AI_ANALYSIS_DAYS` (default 0 = disabled).
+  Audit events and consent history are never deleted by this service.
+- **Result:** export, deletion-request/admin workflow, retention holds, and approval-gated retention automation now
+  exist and are tested. The 30-day default and all retention periods remain **proposals pending legal approval**.

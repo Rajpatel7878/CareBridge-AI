@@ -12,6 +12,11 @@ frontend/.env
 frontend/.env.local
 backend/.env
 
+# TLS certificates and private keys (never commit)
+/certs/
+*.pem
+*.key
+
 # Build outputs
 /frontend/dist
 /frontend/.vite
@@ -39,3 +44,6 @@ Thumbs.db
 __pycache__/
 *.pyc
 *.pyo
+
+# Local Docker installation files
+.runtime/

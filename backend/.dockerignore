@@ -8,3 +8,8 @@ __pycache__/
 *.db
 storage/
 tests/
+htmlcov/
+.coverage
+.env
+.env.*
+*.log

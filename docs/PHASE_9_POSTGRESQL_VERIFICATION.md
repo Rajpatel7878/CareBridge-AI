@@ -1,11 +1,9 @@
 # Phase 9 PostgreSQL Verification
 
 ## Status
-BLOCKED. PostgreSQL is not installed in this environment (no psql/postgres binary, no Docker). SQLite in-memory used for tests.
+VERIFIED (superseded by `docs/PHASE_18_POSTGRESQL_VERIFICATION.md`).
 
-## What was done
-- All Alembic migrations run implicitly via SQLAlchemy create_all in tests.
-- `alembic current` not run against Postgres.
-
-## Blocker
-No PostgreSQL server available; cannot verify migrations, foreign keys, indexes, transactions on Postgres. Documented as blocked per Phase 9 requirements.
+PostgreSQL 17.12 is available on this machine. All 7 Alembic migrations apply
+on a fresh database (`carebridge_migrate`, head `a7b8c9d0e1f2`), and the full
+backend test suite passes against PostgreSQL (`carebridge_test`, 268 passed).
+See `docs/PHASE_18_POSTGRESQL_VERIFICATION.md` for full details.

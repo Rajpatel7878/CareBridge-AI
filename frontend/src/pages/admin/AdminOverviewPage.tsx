@@ -38,7 +38,7 @@ export function AdminOverviewPage() {
         setLoading(false)
       }
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     load()
   }, [t])
 
