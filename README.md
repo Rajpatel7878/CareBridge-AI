@@ -1,251 +1,577 @@
+
 # CareBridge AI
 
-Population Health Management platform - connecting every patient to the care they need.
+### AI-Assisted Population Health Management & Care Coordination Platform
+
+CareBridge AI is a healthcare coordination platform designed to help patients, doctors, and administrators manage care workflows through a unified digital experience. It brings together patient-facing services, clinician workflows, administrative operations, document processing, and population-level insights in one application.
+
+> **Project Status:** Active Development — Technical implementation and automated verification are progressing. External legal, regulatory, provider, domain, and production-operational approvals remain outstanding.
+
+<p align="center">
+  <strong>Patient Experience</strong> ·
+  <strong>Doctor Workspace</strong> ·
+  <strong>Admin Operations</strong> ·
+  <strong>Population Health Insights</strong>
+</p>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Project Vision](#project-vision)
+- [Key Features](#key-features)
+- [User Roles](#user-roles)
+- [System Architecture](#system-architecture)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Installation and Setup](#installation-and-setup)
+- [Running with Docker](#running-with-docker)
+- [Environment Configuration](#environment-configuration)
+- [Testing](#testing)
+- [Security and Privacy](#security-and-privacy)
+- [AI Integration](#ai-integration)
+- [Deployment Strategy](#deployment-strategy)
+- [Project Documentation](#project-documentation)
+- [Future Improvements](#future-improvements)
+- [Contributing](#contributing)
+- [Disclaimer](#disclaimer)
+- [License](#license)
+
+---
+
+## Overview
+
+Healthcare journeys often involve disconnected records, delayed communication, manual coordination, and limited visibility across care teams.
+
+CareBridge AI aims to address these challenges through a unified digital platform that connects patients, doctors, and healthcare administrators.
+
+The platform provides role-based dashboards, care coordination workflows, document processing, AI-assisted functionality, and population-level analytics.
+
+CareBridge AI is designed to improve healthcare workflow coordination, operational visibility, and accessibility while keeping privacy and security considerations central to its engineering.
+
+## Project Vision
+
+Our vision is to build a connected healthcare ecosystem where patients, doctors, and administrators can collaborate more effectively through a secure and intelligent digital platform.
+
+### Primary Objectives
+
+- Simplify healthcare coordination.
+- Improve communication between patients and doctors.
+- Provide centralized patient-facing workflows.
+- Support document processing and information extraction.
+- Enable data-driven population health insights.
+- Improve administrative workflow management.
+- Implement strong authentication and authorization.
+- Build a scalable and maintainable architecture.
+
+---
+
+## Key Features
+
+### 1. Patient Management
+
+- Patient dashboard.
+- Patient profile management.
+- Access to supported care-coordination workflows.
+- Appointment and referral workflows.
+- Patient data export functionality.
+- Deletion-request workflow.
+- Patient grievance submission and tracking.
+
+### 2. Doctor Dashboard
+
+- Doctor workspace.
+- Patient-related workflow access based on authorization.
+- Care coordination functionality.
+- Relevant patient information and workflow visibility.
+
+### 3. Admin Dashboard
+
+- Administrative dashboard.
+- User and workflow management.
+- Operational oversight.
+- Grievance management.
+- Security incident tracking.
+- Population health analytics.
+
+### 4. AI-Powered Document Processing
+
+- PDF document processing.
+- OCR-based text extraction.
+- AI provider integration.
+- Structured output validation.
+- Consent-aware external AI processing.
+- Prompt-injection security protections.
+
+### 5. Population Health Analytics
+
+- Aggregate population-level insights.
+- Operational indicators.
+- Privacy-aware aggregation.
+- Small-group suppression to reduce disclosure risk.
+- No unrestricted patient-level analytics exports.
+
+### 6. Security and Privacy
+
+- Role-Based Access Control (RBAC).
+- Secure password hashing using Argon2.
+- Session management.
+- CSRF protection.
+- Rate limiting.
+- Audit logging.
+- Sensitive information redaction.
+- Backup encryption.
+- Retention safeguards.
+
+### 7. Infrastructure and DevOps
+
+- Docker containerization.
+- Docker Compose orchestration.
+- PostgreSQL database.
+- Redis integration.
+- Nginx reverse proxy.
+- Health checks.
+- CI/CD automation.
+- Automated testing and security scanning.
+
+---
+
+## User Roles
+
+| Role | Responsibilities |
+|---|---|
+| Patient | Access permitted patient workflows, appointments, referrals, grievances and data requests. |
+| Doctor | Access authorized doctor workspace and care coordination functionality. |
+| Administrator | Manage supported administrative workflows, grievances, incidents and operational information. |
+
+All sensitive authorization decisions are enforced on the backend.
+
+---
+
+## System Architecture
+
+CareBridge AI follows a modular client-server architecture.
+
+```text
+                  ┌──────────────────────────┐
+                  │       Web Browser        │
+                  │    React + TypeScript    │
+                  └────────────┬─────────────┘
+                               │
+                               ▼
+                  ┌──────────────────────────┐
+                  │       Nginx Proxy        │
+                  │   Routing / TLS / Headers│
+                  └────────────┬─────────────┘
+                               │
+                               ▼
+                  ┌──────────────────────────┐
+                  │       FastAPI API        │
+                  │ Authentication / RBAC    │
+                  │ Business Logic / Services│
+                  └──────────┬───────────────┘
+                             │
+                   ┌─────────┴─────────┐
+                   ▼                   ▼
+          ┌────────────────┐  ┌────────────────┐
+          │   PostgreSQL   │  │     Redis      │
+          │   Database     │  │ Cache / Limits │
+          └────────────────┘  └────────────────┘
+
+                  Backend-managed storage
+                  Backend-mediated AI services
+```
+
+---
 
 ## Technology Stack
 
-**Frontend:** React + Vite + TypeScript + Tailwind CSS
-**Backend:** FastAPI + Uvicorn + Python 3.11
-**Styling:** Tailwind CSS (JIT)
-**Routing:** React Router DOM
-**Icons:** Lucide React
-**Testing:** Vitest + React Testing Library (frontend); Pytest + httpx (backend)
-**Linting/Format:** ESLint + Prettier (frontend); Ruff (backend)
-**Virtual Env:** Python venv (backend)
-
-## Repository Structure
-
-```
-carebridge-ai/
-├── docs/              # Documentation
-├── frontend/          # React + Vite frontend
-│   ├── src/
-│   │   ├── components/   # Reusable UI components
-│   │   ├── pages/        # Page components
-│   │   ├── layouts/      # Layout wrappers
-│   │   ├── hooks/        # Custom React hooks
-│   │   ├── services/     # API/services wrappers
-│   │   ├── context/      # React context providers
-│   │   ├── types/        # TypeScript type definitions
-│   │   ├── assets/       # Images, fonts
-│   │   └── styles/       # CSS / Tailwind
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vite.config.ts
-├── backend/           # FastAPI backend
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── main.py       # FastAPI app initialization
-│   │   ├── core/
-│   │   │   └── config.py # Environment configuration
-│   │   ├── api/
-│   │   │   ├── router.py   # API router aggregator
-│   │   │   └── health.py   # /health, /ready endpoints
-│   │   ├── models/         # Pydantic models (future phases)
-│   │   ├── schemas/        # Pydantic schemas (future phases)
-│   │   ├── services/       # Business logic (future phases)
-│   │   └── utils/          # Utilities, logging
-│   ├── requirements.txt
-│   ├── tests/
-│   │   └── test_health.py
-│   ├── .venv/              # Python virtual environment
-│   └── pyproject.toml      # Optional: Ruff config
-├── infrastructure/       # Nginx config (future)
-│   └── nginx/
-├── docs/INITIAL_PROJECT_AUDIT.md
-├── docs/INITIAL_ARCHITECTURE.md
-├── docs/DEVELOPMENT_SETUP.md
-├── docs/SECURITY_BASELINE.md
-├── docs/PHASE_1_COMPLETION_REPORT.md
-├── .env.example          # Environment variable placeholders
-├── .gitignore
-├── README.md
-└── scripts/              # Helper scripts (future)
-```
-
-## Prerequisites
-
-- **Node.js** v22+ (or compatible v18+)
-- **npm** v10+ (or yarn/pnpm)
-- **Python** 3.11+ (installed via py.exe on Windows)
-- **Git** 2.55+
-
-## Installation (Windows)
-
 ### Frontend
 
-1. Install Node.js dependencies:
-
-   ```bash
-   cd frontend
-   npm install
-   ```
-
-2. Run development server:
-
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-
-   - Opens at `http://localhost:5173`
-
-3. Run tests:
-
-   ```bash
-   cd frontend
-   npm run test
-   ```
-
-4. Run lint:
-
-   ```bash
-   cd frontend
-   npm run lint
-   ```
-
-5. Run TypeScript check:
-
-   ```bash
-   cd frontend
-   npm run build
-   ```
-
-6. Run production build:
-
-   ```bash
-   cd frontend
-   npm run build
-   ```
-
-### Authentication Setup (Phase 5)
-
-CareBridge AI now includes secure authentication. To use:
-
-1. **Database migration**: Run Alembic to create auth tables.
-   ```bash
-   cd backend
-   .venv\Scripts\alembic upgrade head
-   ```
-
-2. **Environment**: Copy `.env.example` to `.env` and configure:
-   - `DATABASE_URL` (default: SQLite; use PostgreSQL in production)
-   - `COOKIE_SECURE` (false for local HTTP, true for HTTPS)
-   - `ENVIRONMENT` (development/testing/production)
-   - `SESSION_IDLE_TIMEOUT_MINUTES`, `SESSION_ABSOLUTE_TIMEOUT_HOURS`
-
-3. **Admin bootstrap** (optional): Set `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD` in `.env` to create initial admin on first startup (not yet implemented; admin accounts must be created via DB or future admin endpoint).
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+- React i18next
 
 ### Backend
 
-1. Create and activate Python virtual environment:
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy
+- Alembic
+- Argon2
 
-   ```bash
-   cd backend
-   py -3.11 -m venv .venv
-   .venv\Scripts\activate
-   ```
+### Database and Infrastructure
 
-2. Install requirements:
+- PostgreSQL
+- SQLite
+- Redis
+- Docker
+- Docker Compose
+- Nginx
 
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   ```
+### Testing and Code Quality
 
-3. Start Uvicorn:
+- Pytest
+- Playwright
+- ESLint
+- Ruff
+- TypeScript
+- Prettier
+- Dependency security scanning
 
-   ```bash
-   cd backend
-   .venv\Scripts\activate
-   .venv\Scripts\python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
-   ```
+---
 
-   - API available at `http://localhost:8000`
+## Project Structure
 
-4. Run backend tests:
+```text
+CareBridge-AI/
+│
+├── backend/
+│   ├── app/
+│   ├── tests/
+│   ├── alembic/
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   └── package.json
+│
+├── docs/
+│   ├── Architecture Documentation
+│   ├── Security Reports
+│   ├── Technical Audit Reports
+│   ├── Deployment Documentation
+│   └── Testing Reports
+│
+├── scripts/
+│
+├── nginx/
+│
+├── .github/
+│   └── workflows/
+│
+├── docker-compose.yml
+├── .gitignore
+└── README.md
+```
 
-   ```bash
-   cd backend
-   .venv\Scripts\python -m pytest
-   ```
+---
 
-5. Run lint:
+## Installation and Setup
 
-   ```bash
-   cd backend
-   .venv\Scripts\ruff check .
-   ```
+### Prerequisites
 
-6. Run formatting:
+Make sure you have installed:
 
-   ```bash
-   cd backend
-   .venv\Scripts\ruff format .
-   ```
+- Git
+- Python
+- Node.js and npm
+- Docker Desktop
+- Docker Compose
 
-### Environment Configuration
+### Step 1: Clone the Repository
 
-1. Copy the example environment file:
+```bash
+git clone https://github.com/Rajpatel7878/CareBridge-AI.git
+```
 
-   ```bash
-   copy .env.example .env
-   ```
+### Step 2: Navigate to the Project
 
-2. Edit `.env` with your local values. All placeholders are safe for development.
+```bash
+cd CareBridge-AI
+```
 
-   - `APP_NAME`, `APP_VERSION`, `ENVIRONMENT`, `DEBUG`, `LOG_LEVEL`
-   - `VITE_API_BASE_URL` (frontend proxy target)
+### Step 3: Configure Environment Variables
 
-## Test Commands
+Review the environment examples and configuration documentation.
 
-- **Frontend:** `npm run test` — runs vitest with jsdom
-- **Backend:** `python -m pytest` — runs pytest with httpx TestClient
-- **Both:** Verify `/health` returns `200 {"status":"ok","message":"Backend process is running"}`
-- **Both:** Verify `/ready` returns `200 {"status":"ready","message":"Application has completed basic initialization"}`
+Create the required local environment files and configure your development secrets.
 
-## Documentation
+**Never commit API keys, passwords, private keys, or `.env` files.**
 
-- `docs/INITIAL_PROJECT_AUDIT.md` — Environment audit and decisions
-- `docs/INITIAL_ARCHITECTURE.md` — Architecture overview and component responsibilities
-- `docs/DEVELOPMENT_SETUP.md` — Local development instructions for Windows
-- `docs/SECURITY_BASELINE.md` — Secret handling and security baseline
-- `docs/PHASE_1_COMPLETION_REPORT.md` — Phase 1 work summary and verification results
-- `docs/PHASE_2_INITIAL_REVIEW.md` — Phase 2 review of the Phase 1 foundation
-- `docs/PRODUCT_REQUIREMENTS.md` — Product objectives and scope
-- `docs/USER_ROLES_AND_PERMISSIONS.md` — User roles and permission matrix
-- `docs/USER_JOURNEYS.md` — Detailed user journeys and exceptional scenarios
-- `docs/HEALTHCARE_WORKFLOWS.md` — End-to-end healthcare workflows
-- `docs/AI_AND_MEDICAL_DOCUMENT_REQUIREMENTS.md` — Document processing, AI behavior, and consent
-- `docs/OPERATIONAL_PRIORITY_REQUIREMENTS.md` — Explainable operational prioritization
-- `docs/NOTIFICATION_AND_AUDIT_REQUIREMENTS.md` — Notification and audit requirements
-- `docs/POPULATION_HEALTH_REQUIREMENTS.md` — Population health analytics requirements
-- `docs/NON_FUNCTIONAL_REQUIREMENTS.md` — Non-functional requirements
-- `docs/PROTOTYPE_VS_PRODUCTION.md` — Prototype and production scope boundaries
-- `docs/ACCEPTANCE_CRITERIA.md` — Testable acceptance criteria
-- `docs/REQUIREMENTS_TRACEABILITY_MATRIX.md` — Requirements traceability matrix
-- `docs/REQUIREMENTS_RISK_REGISTER.md` — Requirements risk register
-- `docs/PHASE_2_COMPLETION_REPORT.md` — Phase 2 work summary and validation results
-- `docs/PHASE_3_INITIAL_REVIEW.md` — Phase 3 review of foundation and requirements
-- `docs/TECHNOLOGY_STACK_DECISIONS.md` — Technology stack decisions
-- `docs/SYSTEM_ARCHITECTURE.md` — System architecture
-- `docs/FRONTEND_ARCHITECTURE.md` — Frontend architecture
-- `docs/BACKEND_ARCHITECTURE.md` — Backend architecture
-- `docs/DATABASE_ARCHITECTURE.md` — Database architecture
-- `docs/DATABASE_ER_DIAGRAM.md` — Database ER diagram
-- `docs/API_ARCHITECTURE.md` — API architecture
-- `docs/AUTHENTICATION_AND_SECURITY_ARCHITECTURE.md` — Authentication and security architecture
-- `docs/DOCUMENT_STORAGE_AND_OCR_ARCHITECTURE.md` — Document storage and OCR architecture
-- `docs/AI_INTEGRATION_ARCHITECTURE.md` — AI integration architecture
-- `docs/PRIVACY_AND_SECURITY_ARCHITECTURE.md` — Privacy and security architecture
-- `docs/DEPLOYMENT_ARCHITECTURE.md` — Deployment architecture
-- `docs/ENVIRONMENT_CONFIGURATION.md` — Environment configuration
-- `docs/CAREBRIDGE_TECHNICAL_BLUEPRINT.md` — Master technical blueprint
-- `docs/ARCHITECTURE_VALIDATION_REPORT.md` — Architecture validation report
-- `docs/PHASE_3_COMPLETION_REPORT.md` — Phase 3 work summary and validation results
-- `docs/PHASE_4_INITIAL_REVIEW.md` — Phase 4 review of foundation and requirements
-- `docs/DESIGN_SYSTEM.md` — Design system and visual identity
-- `docs/LOCALIZATION_IMPLEMENTATION.md` — Localization implementation
-- `docs/MOCK_DATA_AND_DEMO_MODE.md` — Mock data and demo mode
-- `docs/FRONTEND_API_INTEGRATION.md` — Frontend API integration
-- `docs/PHASE_4_COMPLETION_REPORT.md` — Phase 4 work summary and validation results
+---
+
+## Running with Docker
+
+Build and start the application:
+
+```bash
+docker compose up --build -d
+```
+
+Check running containers:
+
+```bash
+docker compose ps
+```
+
+View application logs:
+
+```bash
+docker compose logs --tail=100
+```
+
+Stop the application:
+
+```bash
+docker compose down
+```
+
+To remove persistent volumes as well:
+
+```bash
+docker compose down -v
+```
+
+**Warning:** The last command deletes persisted local database and service data.
+
+Use the appropriate Compose configuration and environment instructions for your selected development or production environment.
+
+---
+
+## Environment Configuration
+
+The application uses environment-based configuration.
+
+Important configuration areas include:
+
+| Variable / Setting | Purpose |
+|---|---|
+| DATABASE_URL | Database connection |
+| Redis configuration | Redis connectivity |
+| APP_DOMAIN | Application domain |
+| ACME_EMAIL | Certificate renewal contact |
+| TLS_MODE | TLS configuration |
+| PUBLIC_BASE_URL | Public application URL |
+| AI provider configuration | Backend AI integration |
+| External AI consent | Controls eligible external AI processing |
+
+Actual variable names and required values should be checked against the current configuration files.
+
+> Never expose backend secrets through frontend `VITE_*` variables. These variables are included in client-side builds.
+
+---
+
+## Testing
+
+CareBridge AI uses automated testing and code-quality tools to improve reliability.
+
+### Backend Tests
+
+```bash
+cd backend
+pytest
+```
+
+Run linting:
+
+```bash
+ruff check .
+```
+
+Check formatting:
+
+```bash
+ruff format --check .
+```
+
+### Frontend Tests
+
+```bash
+cd frontend
+npm test
+```
+
+Run ESLint:
+
+```bash
+npm run lint
+```
+
+TypeScript validation:
+
+```bash
+npx tsc --noEmit
+```
+
+Production build:
+
+```bash
+npm run build
+```
+
+### End-to-End Testing
+
+Playwright is used for browser-based integration and end-to-end verification.
+
+Run it using the test commands and environment documented in the repository.
+
+Refer to the latest test reports for current verified test counts.
+
+---
+
+## Security and Privacy
+
+Security and privacy are important engineering priorities in CareBridge AI.
+
+Implemented technical controls reported during development include:
+
+- Secure password hashing.
+- Role-based authorization.
+- Session and CSRF protections.
+- Rate limiting.
+- Audit logging.
+- Sensitive log-data redaction.
+- Patient-scoped data export.
+- Deletion-request workflows.
+- Retention safeguards.
+- Encrypted backup and restore mechanisms.
+- Hardened Docker configurations.
+- Nginx security headers.
+
+### Data Protection Principles
+
+- Use synthetic data during development and demonstrations.
+- Do not expose real patient information.
+- Protect credentials and encryption keys.
+- Apply least-privilege access.
+- Maintain audit trails for sensitive operations.
+- Review retention and deletion requirements.
+- Obtain applicable legal and security approvals before production use.
+
+Passing automated tests does not independently establish legal compliance.
+
+---
+
+## AI Integration
+
+CareBridge AI includes an AI integration architecture designed to support document-related and workflow assistance.
+
+### AI Capabilities
+
+- Backend-mediated AI provider communication.
+- Document text extraction.
+- Structured AI response validation.
+- Consent-aware external processing.
+- Prompt-injection protections.
+- Simulated AI provider for development and testing.
+
+The AI functionality is designed as an assistance layer, not as an independent clinical authority.
+
+**AI-generated information must not be treated as a diagnosis, prescription, emergency assessment, or substitute for qualified medical professionals.**
+
+---
+
+## Deployment Strategy
+
+The planned frontend hosting platform is **AWS Amplify**.
+
+The complete production architecture will require additional services and configuration.
+
+| Component | Planned Direction |
+|---|---|
+| Frontend | AWS Amplify |
+| Backend API | AWS application/container hosting |
+| Database | Managed PostgreSQL |
+| Cache | Redis-compatible managed service |
+| Document storage | Secure object storage |
+| Secrets | Managed secrets and key management |
+| Networking | Secure private networking |
+| Domain | Custom domain and DNS |
+| TLS | Publicly trusted certificates |
+| Monitoring | Centralized logs, metrics and alerts |
+
+Deployment must include proper CORS, CSRF, secure-cookie, secrets, networking, backup and recovery configuration.
+
+No production deployment or paid AWS resources are implied by this repository.
+
+---
+
+## Project Documentation
+
+The `docs/` directory contains project implementation and verification records.
+
+Documentation areas include:
+
+- Technical architecture.
+- Phase implementation reports.
+- Security audit reports.
+- Privacy and consent documentation.
+- Docker deployment reports.
+- TLS and domain configuration.
+- AI integration verification.
+- Backup and recovery reports.
+- CI/CD documentation.
+- AWS Amplify deployment readiness.
+
+Always consult the latest reports for the current verification status of a feature.
+
+---
+
+## Future Improvements
+
+The project roadmap includes further work in:
+
+- AWS Amplify frontend deployment.
+- Secure backend cloud deployment.
+- Production domain and trusted TLS verification.
+- Monitoring and alerting integration.
+- Independent penetration testing.
+- Operational incident-response readiness.
+- Further accessibility improvements.
+- Expanded automated integration testing.
+- Production backup and recovery exercises.
+- Completion of applicable regulatory and provider approvals.
+
+---
+
+## Contributing
+
+Contributions are welcome!
+
+If you would like to improve CareBridge AI:
+
+1. Fork the repository.
+2. Create a new feature branch.
+3. Implement your changes.
+4. Add or update tests.
+5. Run the relevant quality checks.
+6. Submit a pull request with a clear description.
+
+Please do not include real patient records, secrets, private keys, database dumps, or local installation artifacts in contributions.
+
+---
+
+## Disclaimer
+
+CareBridge AI is a software development and healthcare workflow coordination project.
+
+It is not a certified medical device, does not provide a substitute for professional medical advice, and should not be used for independent diagnosis or treatment decisions.
+
+The project must not be represented as legally compliant, clinically validated, or production-ready solely because automated tests pass.
+
+Production use requires applicable legal, regulatory, clinical, security, provider, and operational approvals.
+
+---
+
+## License
+
+No license is currently specified.
+
+Unless a license is added to the repository, standard copyright restrictions apply.
+
+---
+
+<p align="center">
+  <strong>CareBridge AI</strong>
+  <br/>
+  Building more connected, secure and privacy-conscious healthcare workflows.
+  <br/><br/>
+  <strong>Developed with a vision to make healthcare coordination smarter.</strong>
+</p>
